@@ -4,7 +4,7 @@
  * {tipo} {nombre} {sucs} {ll} {qadm} ... (la lista completa está en el formulario).
  * Si un dato no se llenó, en su lugar sale "—" para que se note que falta.
  */
-export type Modelo = 'material' | 'cimentacion';
+export type Modelo = 'material' | 'cimentacion' | 'compresion' | 'mezcla';
 
 /** Modelo "material", tipo Cantera: son los textos originales de tu plantilla Word. */
 const CANTERA: Record<string, string> = {
@@ -87,8 +87,83 @@ const CIMENTACION: Record<string, string> = {
   "recomendacion": "Se recomienda cimentar sobre suelo natural, libre de material orgánico y de rellenos, a la profundidad indicada, y verificar en obra que el suelo de fundación corresponda al descrito en el presente estudio. Cualquier variación deberá ser comunicada al profesional responsable."
 };
 
+/** Informe de ensayo de rotura de testigos de concreto (compresión). */
+const COMPRESION: Record<string, string> = {
+  "titulo": "DETERMINACIÓN DE LA RESISTENCIA A LA COMPRESIÓN SIMPLE DEL CONCRETO",
+  "fc": "210 Kg/cm²",
+  "tNormativa": "NORMATIVA",
+  "txtNormativaTit": "REGLAMENTO NACIONAL DE EDIFICACIONES NORMA E-060 (CONCRETO ARMADO)",
+  "txtNormativa": "Método de ensayo a la compresión de probetas de Arena y Piedra (concreto).\nSe considera como un ensayo de resistencia al promedio de las resistencias de dos probetas cilíndricas hechas de la misma muestra de concreto y ensayadas a los 7 días o a la edad de ensayo establecida para la determinación de f’c.",
+  "tEvaluacion": "EVALUACIÓN Y ACEPTACIÓN DEL CONCRETO",
+  "txtEvaluacion": "El concreto debe ensayarse de acuerdo con los requisitos de los siguientes acápites. Los ensayos de concreto fresco realizados en la obra, la preparación de probetas que requieran de un curado bajo condiciones de obra, la preparación de probetas que se vayan a ensayar en laboratorio y el registro de temperaturas del concreto fresco mientras se preparan las probetas para los ensayos de resistencia debe ser realizado por personas calificados en ensayos de campo. Todos los ensayos de laboratorio deben ser realizados por técnicos de laboratorio, estas muestras de concreto (probetas) fueron entregadas por el solicitante a nuestro laboratorio.",
+  "tFrecuencia": "FRECUENCIA DE LOS ENSAYOS",
+  "txtFrecuencia1": "Las muestras para los ensayos de resistencia de cada clase de concreto colocado cada día deben tomarse no menos de una vez al día, ni menos de una vez por cada 50 m3 de concreto, ni menos de una vez por cada 300 m2 de superficie de losas o muros. No deberá tomarse menos de una muestra de ensayo por cada cinco camiones cuando se trate de concreto premezclado.\nUn ensayo de resistencia debe ser el promedio de las resistencias de dos probetas cilíndricas confeccionadas de la misma muestra de concreto y ensayadas a los 7 días o a la edad de ensayo establecida para la determinación de f’c.\nLa resistencia de una clase determinada de concreto se considera satisfactoria si cumple con los dos requisitos siguientes:",
+  "txtFrecuenciaBul": "Cada promedio aritmético de tres ensayos de resistencia consecutivos es igual o superior a f’c.\nNingún resultado individual del ensayo de resistencia (promedio de dos cilindros) es menor que f’c en más de 3,5 MPa cuando f’c es 35 MPa o menor, o en más de 0,1 f’c cuando f’c es mayor a 35 MPa.",
+  "txtFrecuencia2": "Cuando no se cumpla con al menos uno de los dos requisitos anteriormente mencionados, deben tomarse las medidas necesarias para incrementar el promedio de los resultados de los siguientes ensayos de resistencia.",
+  "tProbetas": "PROBETAS CURADAS EN OBRA",
+  "txtProbetas": "Si lo requiere la Supervisión, deben realizarse ensayos de resistencia de probetas cilíndricas curadas en condiciones de obra.\nEl curado de las probetas bajo condiciones de obra deberá realizarse en condiciones similares a las del elemento estructural al cual ellas representan, y éstas deben moldearse al mismo tiempo y de la misma muestra de concreto que las probetas a ser curadas en laboratorio. Deben seguir las indicaciones de “Practice for Making and Curing Concrete Test Specimens in the Field” (ASTM C 31M).\nLos procedimientos para proteger y curar el concreto deben mejorarse cuando la resistencia de las probetas cilíndricas curadas en la obra, a la edad de ensayo establecida para determinar f’c, sea inferior al 85% de la resistencia de los cilindros correspondientes curados en laboratorio. La limitación del 85% no se aplica cuando la resistencia de aquellos que fueron curados en la obra exceda a f’c en más de 3,5 MPa.",
+  "tResultados": "RESULTADOS",
+  "txtResultados": "Resultado de las Roturas de {briquetas} briquetas (Ensayos según Norma E.060) de la obra: “{obra}”, cumplen con la resistencia de acuerdo a su edad, este resultado se anexa al presente informe.",
+  "tEquipo": "EQUIPO UTILIZADO",
+  "txtEquipo": "PRENSA PARA CONCRETO MANUAL CON INDICADOR DIGITAL SEGÚN NORMA ASTM",
+  "tConclusiones": "CONCLUSIONES Y RECOMENDACIONES",
+  "txtConclusion": "El encargado del proyecto trajo las briquetas al laboratorio\nLos {briquetas} especímenes ensayados alcanzaron resistencias a la compresión superiores a las mínimas esperadas para la edad de curado correspondiente.",
+  "txtRecomendacion": "Se recomienda sacar 02 testigos de cada estructura, lo que permitirá el mejor control de calidad en obra.\nSe recomienda elaborar las probetas procurando que sus caras sean lo más planas y horizontales posibles, ya que las irregularidades en las superficies de apoyo pueden afectar los resultados del ensayo de compresión y disminuir la resistencia medida.\nSe recomienda hacer el curado en el pie de obra."
+};
+
+/** Diseño de mezclas de concreto. El título y la lista de anexos dependen de los diseños (ver mezclaPara). */
+const MEZCLA: Record<string, string> = {
+  "titulo": "DISEÑO DE MEZCLAS DE CONCRETO CON ARENA Y PIEDRA CHANCADA DE 100, 175, 210 Y 280 KG/CM2",
+  "encabezado": "DISEÑO DE MEZCLAS DE CONCRETO CON AGREGADO FINO Y AGREGADO GRUESO",
+  "tGeneralidades": "GENERALIDADES:",
+  "tObjetivos": "OBJETIVOS:",
+  "tUbicacion": "UBICACIÓN DE LA CANTERA:",
+  "tClima": "CONDICIONES CLIMÁTICAS",
+  "tResultados": "RESULTADOS DEL ENSAYO DE LABORATORIO.",
+  "tAnalisis": "ANALISIS DEL MATERIAL DE CANTERA",
+  "tDiseno": "DISEÑO DE MEZCLAS DE CONCRETO:",
+  "tConclusiones": "CONCLUSIONES Y RECOMENDACIONES:",
+  "txtObjetivos": "El presente informe técnico tiene como objetivo determinar las proporciones de los materiales que conforman las mezclas de concreto para las resistencias especificadas de {fcLista}, empleando arena gruesa y piedra chancada procedentes de la cantera {cantera}.\nPara tal efecto, se consideran las propiedades físicas de los agregados obtenidas mediante ensayos de laboratorio, con la finalidad de establecer las dosificaciones de los componentes del concreto y evaluar su aptitud para la elaboración de mezclas destinadas al proyecto: {obra}.\nEs importante indicar que el presente Estudio, se ha realizado con material de arena y piedra chancada, muestreando en la cantera {cantera}, la muestra fue entregado a nuestro laboratorio por el solicitante y/o responsable de la obra.",
+  "txtUbicacionIntro": "El área de estudio comprende la siguiente ubicación geográfica:",
+  "txtClima": "La zona del presente estudio presenta un clima templado a frio y seco; variando la temperatura media anual entre 15° y 25° (más caluroso en Septiembre y el más frígido en el mes de Junio, donde la temperatura baja a 5°)\nLas precipitaciones anuales oscilan entre 400 y 600 mm, siendo la media anual de 500 mmm. Y los meses de mayor precipitación de Diciembre a Marzo.\nLas precipitaciones anuales que se registran en el área de estudio se dan en la forma siguiente.",
+  "txtClimaBul": "De Mayo a Agosto, poca presencia de lluvias.\nDe Septiembre a Noviembre presencia de lluvias moderadas.\nDe Diciembre a Abril las lluvias son abundantes.",
+  "txtResultadosIntro": "Los resultados de los ensayos proporcionados para la caracterización de los agregados se presentan a continuación.",
+  "txtAnalisisIntro": "Los materiales de construcción para la preparación de concreto requerido en las obras involucradas en la obra: {obra}, se refieren al agregado grueso, agregado fino, bajo diferentes especificaciones de granulometría, gradación y demás requisitos técnicos, especificados anteriormente.",
+  "txtAnalisisFino": "El agregado fino procedente de la cantera {cantera} se extrae de un depósito de material ubicado en una zona de terreno natural con relieve irregular y presencia de laderas, característico del entorno geográfico de la zona con algunas impurezas y materiales deletéreos de origen caliza que no superan el 5%. La granulometría del agregado fino de la cantera, presenta un módulo de fineza a {finoModulo} que está dentro de especificado como límite máximo es 3.15, por lo que se trata de una arena con regular material grueso (mayor a la malla N° 4). Se encuentra dentro de los límites de gradación para agregado fino según la norma.",
+  "txtAnalisisGrueso": "El agregado grueso de la cantera {cantera} es de origen de las rocas ígneas con algunas impurezas y materiales deletéreos de origen caliza que no supera el 2.00 %, por lo que cumple con los requerimientos técnicos para su uso en la preparación del concreto. El agregado grueso tiene como tamaño máximo de {gruesoTmn}.",
+  "txtDiseno1": "El diseño de mezclas de concreto requeridas para la construcción de las estructuras involucradas en obra: {obra}, El diseño de la mezcla de concreto se desarrolla bajo los lineamientos metodológicos del estándar ACI 211.1, cumpliendo estrictamente los requisitos de durabilidad y resistencia estructural exigidos por la norma ACI 318 (así como la norma local E.060 si aplica a Perú). Asimismo, la caracterización física y mecánica de los agregados se realiza en conformidad con las normas ASTM vigentes, empleando los materiales disponibles provenientes de la Cantera {cantera}.",
+  "txtDiseno2": "Los concretos requeridos en la construcción de las obras de arte es la siguiente:",
+  "txtDiseno3": "Para el diseño de las mezclas de concreto se ha tomado en cuenta las siguientes combinaciones.",
+  "txtDiseno4": "El diseño de mezclas de concreto se ha realizado con ayuda de software comercial y cuyo detalle se presenta en el ANEXO N° 02.\nDe los cálculos del diseño de mezcla presentados, se recomienda la utilización de las siguientes dosificaciones de volumen en Obra, para la preparación de concreto:",
+  "txtConclusiones1": "Se recomienda una consistencia plástica de slump 3” a 4” medida con el cono de Abrams, teniendo en cuenta una adecuada compactación mecánica.\nSe ha considerado el empleo del Cemento Portland TIPO I, con un peso específico de 3.15 y además la condición de exposición para un clima moderado.\nEl diseño de mezcla calculado se presenta a continuación, las dosificaciones fueron corregidos por la humedad de los agregados al momento de extracción de las muestras, pudiendo variar considerablemente la humedad en diferentes momentos de la ejecución de la obra, lo que podría variar la humedad superficial como la absorción efectiva, por lo que se deberá hacer las correcciones respectivas cuando los responsables lo crean conveniente, además se hizo las conversiones respectivas de peso a volumen teniendo en cuenta los errores que se cometen por esta transformación debido básicamente al cálculo del peso unitario.\nLas proporciones del diseño de mezcla calculado y dosificado en volumen para concretos preparados con agregados chancados con el AG de TMN de {gruesoTmn}, son:",
+  "txtConclusiones2": "Para la preparación del concreto se recomienda primero echar el agua luego un 10% aproximadamente de agregado grueso, luego el cemento completando finalmente con los agregados, es aconsejable el uso de cuberas cuando sea preparado con mezcladora tipo trompo.\nAsí mismo los agregados no presenta en su interior terrones de arcilla y partículas deleznables.\nLas recomendaciones planteadas en el presente informe solo son aplicables para el lugar estudiado.",
+  "txtRecomendacionesIntro": "Se deberá emplear el Diseño de Mezcla con las proporciones consideradas en peso y Volumen, salvo que existen variaciones en cambios de material de agregados u condiciones de saturación previa que no se encuentran en las propiedades Físico-Mecánicas.\nTambién con lo analizado en los ensayos de laboratorio y debido a tener una estructura de concreto; necesariamente se tendrá un control estricto en los trabajos de preparación y colocación del concreto de acuerdo a lo siguiente:",
+  "txtRecomendaciones": "Clasificación y transporte del material de la cantera.\nPreparación de lugares estratégicos establecidos para la colocación de material de cantera.\nEn la preparación del concreto se debe tener en consideración las proporciones establecidas en el diseño además del tiempo de transporte del concreto deberá ser colocado antes de los 30 minutos desde que el agua se pone en contacto con el cemento. Mientras que en climas cálidos los tiempos de transporte deben ser menores.\nAsí mismo antes de la colocación del concreto y los elementos del encofrado deberán estar limpios y libres de toda grasa, y cualquier otro revestimiento que pueden atentar contra la capacidad de la adherencia.\nTambién como un control de la trabajabilidad del concreto se recomienda realizar controles de asentamiento mediante la prueba del SLUMP para cada tanda, que está considerado entre 3” – 4” según diseño.\nPara la comprobación de la resistencia de mezcla de concreto las normas especifican la preparación de probetas de concreto de 15 cm x 30 cm el cual hará un personal técnico, el cual preparará en briquetas (moldes) cada tres capas de 25 golpes por capa, para luego llevarla a la saturación correspondiente pasando las 24 horas.\nLas probetas de concreto para la calidad de {fcLista} serán ensayados mediante ensayo de resistencia a la compresión a las edades de 7, 14, 21 y 28 días obteniéndose un control promedio a los 7 días del 65% de su resistencia y 100% del diseño pasado a los 14 días.\nEl agua utilizada para la preparación del concreto será potable y presentará por ningún motivo acidez y tampoco otro componente perjudicial para el concreto.\nUna vez mezclada el proceso de vaciado y se verifique la inconsistencia de la mezcla no está permitido la incorporación de Agua adicional.\nTambién el concreto que presente inicio de fraguado o haya endurecido parcialmente o tenga sustancias inconvenientes, no será colocado.\nEl concreto deberá ser depositado lo más cerca posible a la zona de final a fin de conservar la homogeneidad del mismo y evitar segregación debido al flujo o manipulación.\nLa consistencia del concreto al momento de su colocación será la necesaria para permitirle cubrir totalmente las armaduras y llevar totalmente los encofrados especialmente en los ángulos y rincones.\nDebido a las cargas de concreto se recomienda el empleo de vibrador internos del tipo rígido.",
+  "txtIndiceAnexo": "Análisis Granulométrico de arena y grava\nContenido de Humedad natural.\nPeso Específico de arena y grava.\nPorcentaje de absorción de arena y grava.\nPeso unitario suelto de arena y grava."
+};
+
+/** Une una lista: "100, 175 y 210". */
+export function unir(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
+}
+
+function mezclaPara(fcs: string[]): Record<string, string> {
+  const t = { ...MEZCLA };
+  if (fcs.length) t['titulo'] = 'DISEÑO DE MEZCLAS DE CONCRETO CON ARENA Y PIEDRA CHANCADA DE ' + unir(fcs).toUpperCase() + ' KG/CM2';
+  t['txtIndiceAnexo'] = [t['txtIndiceAnexo'], ...fcs.map((fc) => 'Diseño de fc=' + fc + ' Kg/cm²')].join('\n');
+  return t;
+}
+
+export interface ExtraDefecto {
+  /** Resistencias f'c de los diseños de mezcla (para el título y la lista de anexos). */
+  fcs?: string[];
+}
+
 /** Textos por defecto según el modelo de informe y el tipo de proyecto elegido. */
-export function textosPara(modelo: Modelo, tipo: string): Record<string, string> {
+export function textosPara(modelo: Modelo, tipo: string, extra: ExtraDefecto = {}): Record<string, string> {
+  if (modelo === 'compresion') return { ...COMPRESION };
+  if (modelo === 'mezcla') return mezclaPara(extra.fcs ?? []);
   if (modelo === 'cimentacion') return { ...CIMENTACION };
   return tipo.trim().toLowerCase() === 'cantera' ? { ...CANTERA } : { ...MATERIAL };
 }

@@ -1,5 +1,98 @@
 <div class="informe">
 
+  <!-- TIPO DE INFORME -->
+  <section class="card">
+    <h3>📑 Tipo de informe</h3>
+    <label class="campo">¿Qué informe vas a generar?
+      <select [ngModel]="datos.modelo" (ngModelChange)="cambiarModelo($event)">
+        <option value="material">Control de calidad de material para afirmado (cantera, pista, carretera)</option>
+        <option value="cimentacion">Estudio de suelos para cimentación (casa, puente — Norma E.050)</option>
+        <option value="compresion">Resistencia a la compresión del concreto (rotura de testigos)</option>
+        <option value="mezcla">Diseño de mezclas de concreto</option>
+      </select>
+      <span class="ayuda">Cada tipo tiene su propia plantilla. El laboratorio (JKEMSCA S.A.C.) ya está fijo en todas.</span>
+    </label>
+  </section>
+
+  @if (!esClasico) {
+    @for (g of def.grupos; track g.titulo) {
+      <section class="card">
+        <h3>{{ g.titulo }}</h3>
+        <div class="rejilla">
+          @for (c of g.campos; track c.clave) {
+            <label class="campo" [class.ancho]="c.ancho || c.tipo === 'textarea'">{{ c.etiqueta }}
+              @if (c.tipo === 'textarea') {
+                <textarea rows="3" [ngModel]="valor(c.clave)" (ngModelChange)="poner(c.clave, $event)" [placeholder]="c.ejemplo ?? ''"></textarea>
+              } @else {
+                <input [ngModel]="valor(c.clave)" (ngModelChange)="poner(c.clave, $event)" [placeholder]="c.ejemplo ?? ''" />
+              }
+            </label>
+          }
+        </div>
+      </section>
+    }
+
+    @if (datos.modelo === 'mezcla') {
+      <section class="card">
+        <h3>🧱 Diseños de mezcla</h3>
+        <p class="ayuda">
+          Un diseño por cada resistencia f’c. Cada uno genera su tabla, su línea en las listas y su fila en el resumen.
+          Escribe los valores que te da tu cálculo de diseño.
+        </p>
+        @for (d of disenos; track $index; let i = $index) {
+          <div class="diseno">
+            <div class="diseno-cab">
+              <b>Diseño {{ i + 1 }}</b>
+              <button type="button" class="quitar" (click)="quitarDiseno(i)" [disabled]="disenos.length === 1">✕ Quitar</button>
+            </div>
+            <div class="rejilla">
+              <label class="campo">f’c (Kg/cm²)
+                <input [ngModel]="d.fc" (ngModelChange)="d.fc = $event; sincronizar()" placeholder="280" />
+              </label>
+              <label class="campo">TMN
+                <input [(ngModel)]="d.tmn" placeholder="3/4”" />
+              </label>
+              <label class="campo">Bolsas de cemento por m³
+                <input [(ngModel)]="d.bolsas" placeholder="9.65" />
+              </label>
+            </div>
+            <h4>Dosificación en peso (por bolsa de cemento)</h4>
+            <div class="rejilla cuatro">
+              <label class="campo">Cemento<input [(ngModel)]="d.c" /></label>
+              <label class="campo">Arena<input [(ngModel)]="d.af" /></label>
+              <label class="campo">Piedra chancada<input [(ngModel)]="d.ag" /></label>
+              <label class="campo">Agua (lt/bolsa)<input [(ngModel)]="d.agua" /></label>
+            </div>
+            <h4>Dosificación en volumen corregida por humedad</h4>
+            <div class="rejilla cuatro">
+              <label class="campo">Cemento<input [(ngModel)]="d.vc" /></label>
+              <label class="campo">Arena<input [(ngModel)]="d.vaf" /></label>
+              <label class="campo">Piedra chancada<input [(ngModel)]="d.vag" /></label>
+              <label class="campo">Agua (lt/bolsa)<input [(ngModel)]="d.vagua" /></label>
+            </div>
+          </div>
+        }
+        <button type="button" class="btn-sec" (click)="agregarDiseno()">➕ Agregar otro diseño</button>
+      </section>
+    }
+
+    <section class="card">
+      <h3>📅 Fecha</h3>
+      <div class="rejilla">
+        <label class="campo">Ciudad (aparece junto a la fecha)
+          <input [(ngModel)]="datos.ciudad" />
+        </label>
+        <label class="campo">Fecha
+          <input type="date" [(ngModel)]="datos.fecha" />
+        </label>
+      </div>
+      <label class="check">
+        <input type="checkbox" [(ngModel)]="fechaConDia" /> Mostrar el día (ej: 25 de Noviembre del 2026). Si lo desmarcas, solo mes y año.
+      </label>
+    </section>
+  }
+
+  @if (esClasico) {
   <!-- 1. PORTADA -->
   <section class="card">
     <h3>📝 1. Datos de la portada</h3>
@@ -16,6 +109,9 @@
       }
       <label class="campo">Fecha
         <input type="date" [(ngModel)]="datos.fecha" />
+        <span class="check">
+          <input type="checkbox" [(ngModel)]="fechaConDia" /> Mostrar el día (25 de Noviembre del 2026)
+        </span>
       </label>
     </div>
 
@@ -43,16 +139,6 @@
       </label>
     }
 
-    <label class="campo">Modelo de informe
-      <select [ngModel]="datos.modelo" (ngModelChange)="cambiarModelo($event)">
-        <option value="material">Control de calidad de material (afirmado / base)</option>
-        <option value="cimentacion">Estudio de suelos para cimentación (EMS, Norma E.050)</option>
-      </select>
-      <span class="ayuda">
-        Se elige solo según el tipo de proyecto, pero puedes cambiarlo. El modelo de material incluye Proctor,
-        manipuleo y requisitos de afirmado; el de cimentación incluye perfil estratigráfico y capacidad portante.
-      </span>
-    </label>
 
     <div class="fila">
       <label class="campo">Solicita
@@ -300,40 +386,93 @@
       </div>
     </section>
   }
+  }
 
-  <!-- 5. TEXTOS DEL INFORME -->
+  <!-- 5. SECCIONES Y TEXTOS DEL INFORME -->
   <section class="card">
-    <h3>✏️ 5. Textos del informe (editables)</h3>
+    <h3>✏️ 5. Secciones y textos del informe</h3>
     <p class="ayuda">
-      Aquí puedes cambiar los títulos y todos los textos. Cada <b>línea</b> es un párrafo del informe.
-      Los títulos también cambian en el índice. Si escribes una de estas claves, el sistema la reemplaza
-      por el dato que ingresaste arriba (si falta, sale «—»):
+      Cada sección se puede <b>editar</b>, <b>mover</b> (↑ ↓), <b>eliminar</b> (🗑) o <b>agregar</b> (➕ al final).
+      Una sección con subsecciones se mueve junto con ellas. El índice y la numeración (secciones y tablas)
+      se actualizan solos. Cada <b>línea</b> de un texto es un párrafo. Si escribes una de estas claves, el sistema
+      la reemplaza por el dato que ingresaste arriba (si falta, sale «—»):
       @for (c of claves; track c) {
         <code>{{ c }}</code>{{ ' ' }}
       }
     </p>
 
-    @for (sec of secciones; track sec.titulo) {
-      <details class="seccion-texto">
-        <summary>{{ sec.nombre }}</summary>
-        <label class="campo">Título
-          <input [ngModel]="valor(sec.titulo)" (ngModelChange)="poner(sec.titulo, $event)" />
-        </label>
-        @for (b of sec.bloques; track b.campo) {
-          <label class="campo">{{ b.etiqueta }}
-            <textarea [rows]="b.filas" [ngModel]="valor(b.campo)" (ngModelChange)="poner(b.campo, $event)"></textarea>
+    @for (e of def.extras; track e.campo) {
+      <label class="campo">{{ e.etiqueta }}
+        @if (e.filas) {
+          <textarea [rows]="e.filas" [ngModel]="valor(e.campo)" (ngModelChange)="poner(e.campo, $event)"></textarea>
+        } @else {
+          <input [ngModel]="valor(e.campo)" (ngModelChange)="poner(e.campo, $event)" />
+        }
+      </label>
+    }
+
+    @for (it of orden; track it.id; let i = $index) {
+      <details class="seccion-texto" [style.margin-left.px]="(it.nivel - 1) * 20">
+        <summary>
+          <span class="nom">{{ nombreItem(it) }}</span>
+          <span class="acc">
+            <button type="button" title="Subir" (click)="$event.preventDefault(); moverSeccion(i, -1)" [disabled]="!puedeMover(i, -1)">↑</button>
+            <button type="button" title="Bajar" (click)="$event.preventDefault(); moverSeccion(i, 1)" [disabled]="!puedeMover(i, 1)">↓</button>
+            <button type="button" title="Eliminar" class="quitar" (click)="$event.preventDefault(); eliminarSeccion(i)">🗑</button>
+          </span>
+        </summary>
+
+        @if (it.propia) {
+          <label class="campo">Título
+            <input [(ngModel)]="propias[it.id].titulo" />
           </label>
+          <label class="campo">Texto (una línea = un párrafo)
+            <textarea rows="6" [(ngModel)]="propias[it.id].texto"></textarea>
+          </label>
+        } @else {
+          @let d = defSeccion(it.id);
+          @if (d) {
+            <label class="campo">Título
+              <input [ngModel]="valor(d.titulo)" (ngModelChange)="poner(d.titulo, $event)" />
+            </label>
+            @for (b of d.bloques; track b.campo) {
+              <label class="campo">{{ b.etiqueta }}
+                @if (b.filas) {
+                  <textarea [rows]="b.filas" [ngModel]="valor(b.campo)" (ngModelChange)="poner(b.campo, $event)"></textarea>
+                } @else {
+                  <input [ngModel]="valor(b.campo)" (ngModelChange)="poner(b.campo, $event)" />
+                }
+              </label>
+            }
+          }
         }
       </details>
     }
 
-    <button type="button" class="btn-sec" (click)="restaurarTextos()">↺ Restaurar textos originales</button>
+    @if (eliminadas.length) {
+      <div class="restaurar">
+        <span>Secciones eliminadas (clic para volver a agregarlas):</span>
+        @for (e of eliminadas; track e.id) {
+          <button type="button" class="btn-sec" (click)="restaurarSeccion(e.id)">↩ {{ nombreItem(e) }}</button>
+        }
+      </div>
+    }
+
+    <div class="botones">
+      <button type="button" class="btn-sec" (click)="agregarSeccion()">➕ Agregar sección nueva</button>
+      <button type="button" class="btn-sec" (click)="restaurarTextos()">↺ Restaurar textos por defecto</button>
+    </div>
   </section>
 
   <!-- 6. ANEXO -->
   <section class="card">
-    <h3>📎 6. Anexo: ensayos de laboratorio</h3>
-    <p class="ayuda">Una imagen por hoja de ensayo; cada una sale en su propia página.</p>
+    @if (datos.modelo === 'compresion') {
+      <h3>📎 6. Resultados de los ensayos a la compresión</h3>
+      <p class="ayuda">Una imagen por hoja de resultados; cada una sale en su propia página.</p>
+    } @else {
+      <h3>📎 6. Anexo: ensayos de laboratorio</h3>
+      <p class="ayuda">Una imagen por hoja de ensayo; cada una sale en su propia página.</p>
+    }
     <label class="btn-sec">➕ Agregar imágenes
       <input type="file" accept="image/png,image/jpeg" multiple hidden (change)="onAnexo($event)" />
     </label>
@@ -356,7 +495,11 @@
   <!-- 7. PANEL FOTOGRÁFICO -->
   <section class="card">
     <h3>📸 7. Panel fotográfico</h3>
-    <p class="ayuda">Todas las fotos que quieras; van de dos en dos por página, con su descripción debajo.</p>
+    @if (datos.modelo === 'compresion') {
+      <p class="ayuda">Todas las fotos que quieras; salen 8 por página (2 columnas), sin descripción.</p>
+    } @else {
+      <p class="ayuda">Todas las fotos que quieras; van de dos en dos por página, con su descripción debajo.</p>
+    }
     <label class="btn-sec">➕ Agregar fotos
       <input type="file" accept="image/png,image/jpeg" multiple hidden (change)="onPanel($event)" />
     </label>
@@ -365,7 +508,9 @@
       @for (p of panel; track p.url; let i = $index) {
         <div class="item">
           <img [src]="p.url" [alt]="'Foto ' + (i + 1)" />
-          <input class="desc" [(ngModel)]="p.descripcion" placeholder="Descripción de la foto" />
+          @if (datos.modelo !== 'compresion') {
+            <input class="desc" [(ngModel)]="p.descripcion" placeholder="Descripción de la foto" />
+          }
           <div class="acciones">
             <button type="button" (click)="mover(panel, i, -1)" [disabled]="i === 0" title="Subir">◀</button>
             <span>Foto {{ i + 1 }}</span>
@@ -376,6 +521,30 @@
       }
     </div>
   </section>
+
+  @if (datos.modelo === 'compresion') {
+    <!-- 8. CERTIFICADO DE CALIBRACIÓN -->
+    <section class="card">
+      <h3>📜 8. Certificado de calibración</h3>
+      <p class="ayuda">Una imagen por página (las páginas del certificado de la prensa).</p>
+      <label class="btn-sec">➕ Agregar imágenes
+        <input type="file" accept="image/png,image/jpeg" multiple hidden (change)="onCertificado($event)" />
+      </label>
+      <div class="galeria">
+        @for (c of certificado; track c.url; let i = $index) {
+          <div class="item">
+            <img [src]="c.url" [alt]="'Página ' + (i + 1)" />
+            <div class="acciones">
+              <button type="button" (click)="mover(certificado, i, -1)" [disabled]="i === 0" title="Subir">◀</button>
+              <span>Pág. {{ i + 1 }}</span>
+              <button type="button" (click)="mover(certificado, i, 1)" [disabled]="i === certificado.length - 1" title="Bajar">▶</button>
+              <button type="button" class="quitar" (click)="quitarCertificado(i)" title="Quitar">✕</button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
 
   <!-- GENERAR -->
   <section class="card generar">
