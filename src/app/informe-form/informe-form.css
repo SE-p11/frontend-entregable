@@ -246,3 +246,54 @@ code {
   background: rgba(127, 127, 127, 0.14);
   font-weight: 600;
 }
+
+/* ====== Formularios generales, diseños, editor de secciones ====== */
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px 16px;
+  margin-bottom: 10px;
+}
+.rejilla.cuatro { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.rejilla .campo.ancho { grid-column: 1 / -1; }
+.rejilla textarea { width: 100%; box-sizing: border-box; }
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.check input[type='checkbox'] { width: auto; }
+
+.diseno {
+  border: 1px solid var(--border-color, #d8dee9);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 10px 0 14px;
+}
+.diseno-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.diseno h4 { margin: 12px 0 6px; }
+
+.seccion-texto > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  list-style-position: inside;
+}
+.seccion-texto .acc { display: flex; gap: 6px; flex-shrink: 0; }
+.seccion-texto .acc button {
+  min-width: 34px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #d8dee9);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.seccion-texto .acc button:disabled { opacity: 0.35; cursor: default; }
+.restaurar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; font-size: 0.9rem; }
+.botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }

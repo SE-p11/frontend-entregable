@@ -1,17 +1,26 @@
 import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { Modelo, textosPara } from './textos-defecto';
+import { Modelo, textosPara, unir } from './textos-defecto';
+import { MODELOS, ModeloDef, SeccionDef } from './modelos';
 
 interface Img {
   file: File;
   url: string;
 }
 
-interface Seccion {
-  nombre: string;
-  titulo: string;
-  bloques: { campo: string; etiqueta: string; filas: number }[];
+/** Una sección del informe en el orden elegido por el usuario. */
+interface ItemSeccion {
+  id: string;
+  nivel: number;
+  propia?: boolean;
+}
+
+/** Un diseño de mezcla (uno por cada resistencia f'c). */
+interface Diseno {
+  fc: string; tmn: string; bolsas: string;
+  c: string; af: string; ag: string; agua: string;
+  vc: string; vaf: string; vag: string; vagua: string;
 }
 
 interface FotoPanel extends Img {
@@ -34,6 +43,19 @@ export class InformeForm {
   datos = {
     // portada
     modelo: 'material',
+    ciudad: 'Ayacucho',
+    region: 'Ayacucho',
+    // informe de compresión
+    fc: '',
+    briquetas: '',
+    responsable: '',
+    cip: '',
+    // diseño de mezcla
+    cantera: '',
+    finoHumedad: '', finoAbsorcion: '', finoIndicePlastico: '', finoModulo: '', finoPesoEspecifico: '',
+    finoPuSuelto: '', finoPuCompactado: '', finoMalla200: '',
+    gruesoHumedad: '', gruesoAbsorcion: '', gruesoPesoEspecifico: '', gruesoPuSuelto: '',
+    gruesoPuCompactado: '', gruesoTmCantera: '', gruesoTmn: '',
     titulo: '',
     dosificacion: '1:9',
     fecha: new Date().toISOString().slice(0, 10),
@@ -95,58 +117,24 @@ export class InformeForm {
     ...textosPara('material', 'Cantera'),
   };
 
-  /** Secciones del informe cuyos títulos y textos se pueden editar. */
-  private seccionesMaterial: Seccion[] = [
-    { nombre: 'Encabezado del informe', titulo: 'encabezado', bloques: [] },
-    { nombre: '1. Comentarios', titulo: 'tComentarios', bloques: [
-      { campo: 'txtComentarios', etiqueta: 'Texto', filas: 9 } ] },
-    { nombre: '2. Ensayos estándares', titulo: 'tEnsayos', bloques: [
-      { campo: 'txtEnsayosIntro', etiqueta: 'Texto introductorio', filas: 3 },
-      { campo: 'txtEnsayosNormas', etiqueta: 'Lista de normas (una por línea)', filas: 5 } ] },
-    { nombre: '2.1 Ubicación', titulo: 'tUbicacion', bloques: [] },
-    { nombre: '2.1.1 Granulometría y humedad', titulo: 'tGranulometria', bloques: [
-      { campo: 'txtGranulometria', etiqueta: 'Texto de granulometría', filas: 4 },
-      { campo: 'txtClasificacion', etiqueta: 'Clasificación de suelos', filas: 6 },
-      { campo: 'txtGradacion', etiqueta: 'Gradación de los materiales', filas: 9 },
-      { campo: 'txtCurva', etiqueta: 'Curva granulométrica', filas: 5 } ] },
-    { nombre: '2.1.2 Límite líquido y plástico', titulo: 'tLimites', bloques: [
-      { campo: 'txtLimites', etiqueta: 'Límites de consistencia', filas: 9 },
-      { campo: 'txtIndiceGrupo', etiqueta: 'Índice de grupo', filas: 4 } ] },
-    { nombre: '2.1.3 Proctor modificado', titulo: 'tProctor', bloques: [
-      { campo: 'txtProctor', etiqueta: 'Texto', filas: 10 } ] },
-    { nombre: '2.1.4 Manipuleo y colocación', titulo: 'tManipuleo', bloques: [
-      { campo: 'txtManipuleo', etiqueta: 'Texto (las viñetas se escriben con "• ")', filas: 16 } ] },
-    { nombre: '3. Conclusiones y recomendaciones', titulo: 'tConclusiones', bloques: [
-      { campo: 'txtConclusionesIntro', etiqueta: 'Texto antes de las tablas', filas: 6 },
-      { campo: 'conclusion', etiqueta: 'Conclusión', filas: 4 },
-      { campo: 'recomendacion', etiqueta: 'Recomendación', filas: 4 } ] },
-  ];
+  /** Mostrar el día en la fecha: "25 de Noviembre del 2026" (si no: "Noviembre del 2026"). */
+  fechaConDia = false;
 
-  private seccionesEms: Seccion[] = [
-    { nombre: 'Encabezado del informe', titulo: 'encabezado', bloques: [] },
-    { nombre: '1. Comentarios', titulo: 'tComentarios', bloques: [
-      { campo: 'txtComentarios', etiqueta: 'Texto', filas: 9 } ] },
-    { nombre: '2. Ensayos estándares', titulo: 'tEnsayos', bloques: [
-      { campo: 'txtEnsayosIntro', etiqueta: 'Texto introductorio', filas: 3 },
-      { campo: 'txtEnsayosNormas', etiqueta: 'Lista de normas (una por línea)', filas: 5 } ] },
-    { nombre: '2.1 Ubicación', titulo: 'tUbicacion', bloques: [] },
-    { nombre: '2.1.1 Granulometría y humedad', titulo: 'tGranulometria', bloques: [
-      { campo: 'txtGranulometria', etiqueta: 'Texto de granulometría', filas: 4 },
-      { campo: 'txtClasificacion', etiqueta: 'Clasificación de suelos', filas: 5 },
-      { campo: 'txtCurva', etiqueta: 'Curva granulométrica', filas: 4 } ] },
-    { nombre: '2.1.2 Límite líquido y plástico', titulo: 'tLimites', bloques: [
-      { campo: 'txtLimites', etiqueta: 'Límites de consistencia', filas: 5 } ] },
-    { nombre: '2.1.3 Perfil estratigráfico y nivel freático', titulo: 'tPerfil', bloques: [
-      { campo: 'txtPerfil', etiqueta: 'Texto (agrega una línea por cada estrato encontrado)', filas: 6 } ] },
-    { nombre: '2.1.4 Capacidad portante y asentamientos', titulo: 'tCapacidad', bloques: [
-      { campo: 'txtCapacidad', etiqueta: 'Texto antes de la tabla de parámetros', filas: 7 } ] },
-    { nombre: '3. Conclusiones y recomendaciones', titulo: 'tConclusiones', bloques: [
-      { campo: 'conclusion', etiqueta: 'Conclusión', filas: 5 },
-      { campo: 'recomendacion', etiqueta: 'Recomendación', filas: 5 } ] },
-  ];
+  /** Secciones activas, en el orden elegido; las eliminadas se pueden restaurar. */
+  orden: ItemSeccion[] = [];
+  eliminadas: ItemSeccion[] = [];
+  propias: Record<string, { titulo: string; texto: string }> = {};
+  private contPropias = 0;
 
-  get secciones(): Seccion[] {
-    return this.esEms ? this.seccionesEms : this.seccionesMaterial;
+  /** Diseños de mezcla (solo informe de diseño de mezcla). */
+  disenos: Diseno[] = [this.disenoVacio()];
+
+  get def(): ModeloDef {
+    return MODELOS[this.datos.modelo as Modelo];
+  }
+
+  get esClasico(): boolean {
+    return this.def.clasico;
   }
 
   /** Tipos de proyecto. Cada uno propone un modelo de informe, que se puede cambiar. */
@@ -173,7 +161,11 @@ export class InformeForm {
   mensaje = signal('');
   error = signal('');
 
-  constructor(private http: HttpClient) {}
+  certificado: Img[] = [];
+
+  constructor(private http: HttpClient) {
+    this.iniciarSecciones();
+  }
 
   // ------------------------------------------------------------ textos editables
 
@@ -197,7 +189,10 @@ export class InformeForm {
   cambiarTipo(t: string): void {
     this.tipoSel = t;
     const modelo = this.modeloPorTipo[t];
-    if (modelo) this.datos.modelo = modelo;
+    if (modelo && this.esClasico && modelo !== this.datos.modelo) {
+      this.datos.modelo = modelo;
+      this.iniciarSecciones();
+    }
     this.sincronizar();
   }
 
@@ -206,8 +201,11 @@ export class InformeForm {
     this.sincronizar();
   }
 
+  /** Cambia el tipo de informe (afirmado, cimentación, compresión o diseño de mezcla). */
   cambiarModelo(m: string): void {
     this.datos.modelo = m;
+    this.fechaConDia = m === 'compresion';
+    this.iniciarSecciones();
     this.sincronizar();
   }
 
@@ -215,9 +213,9 @@ export class InformeForm {
    * Actualiza el tipo y los textos por defecto. Un texto solo se reemplaza si el usuario NO lo había
    * modificado (si sigue igual al texto por defecto anterior): lo que ya escribió se respeta.
    */
-  private sincronizar(): void {
+  sincronizar(): void {
     this.datos.tipoProyecto = this.tipoNombre;
-    const nuevo = textosPara(this.datos.modelo as Modelo, this.tipoNombre || this.tipoSel);
+    const nuevo = textosPara(this.datos.modelo as Modelo, this.tipoNombre || this.tipoSel, { fcs: this.fcs });
     for (const [k, v] of Object.entries(nuevo)) {
       const actual = this.valor(k);
       if (!actual || actual === this.defaultsActuales[k]) this.poner(k, v);
@@ -227,10 +225,123 @@ export class InformeForm {
 
   restaurarTextos(): void {
     if (confirm('¿Volver a los textos por defecto? Se perderán los cambios que hiciste en los textos.')) {
-      const nuevo = textosPara(this.datos.modelo as Modelo, this.tipoNombre || this.tipoSel);
+      const nuevo = textosPara(this.datos.modelo as Modelo, this.tipoNombre || this.tipoSel, { fcs: this.fcs });
       Object.assign(this.datos, nuevo);
       this.defaultsActuales = nuevo;
     }
+  }
+
+  // ------------------------------------------------------------ secciones (orden, eliminar, agregar)
+
+  private iniciarSecciones(): void {
+    this.orden = this.def.secciones.map((x) => ({ id: x.id, nivel: x.nivel }));
+    this.eliminadas = [];
+    this.propias = {};
+    this.contPropias = 0;
+  }
+
+  defSeccion(id: string): SeccionDef | undefined {
+    return this.def.secciones.find((x) => x.id === id);
+  }
+
+  nombreItem(it: ItemSeccion): string {
+    if (it.propia) return this.propias[it.id]?.titulo || 'Sección nueva';
+    const d = this.defSeccion(it.id);
+    return d ? this.valor(d.titulo) || d.nombre : it.id;
+  }
+
+  /** Fin (exclusivo) del grupo de una sección: ella y las subsecciones que le siguen. */
+  private finGrupo(i: number): number {
+    let j = i + 1;
+    while (j < this.orden.length && this.orden[j].nivel > this.orden[i].nivel) j++;
+    return j;
+  }
+
+  /** Posición de la sección hermana anterior (mismo nivel, mismo padre) o -1. */
+  private hermanaAnterior(i: number): number {
+    const n = this.orden[i].nivel;
+    let k = i - 1;
+    while (k >= 0 && this.orden[k].nivel > n) k--;
+    return k >= 0 && this.orden[k].nivel === n ? k : -1;
+  }
+
+  puedeMover(i: number, delta: -1 | 1): boolean {
+    if (delta < 0) return this.hermanaAnterior(i) >= 0;
+    const fin = this.finGrupo(i);
+    return fin < this.orden.length && this.orden[fin].nivel === this.orden[i].nivel;
+  }
+
+  /** Mueve la sección (con sus subsecciones) antes o después de su hermana. */
+  moverSeccion(i: number, delta: -1 | 1): void {
+    if (!this.puedeMover(i, delta)) return;
+    const fin = this.finGrupo(i);
+    if (delta < 0) {
+      const k = this.hermanaAnterior(i);
+      const grupo = this.orden.splice(i, fin - i);
+      this.orden.splice(k, 0, ...grupo);
+    } else {
+      const fin2 = this.finGrupo(fin);
+      const grupo = this.orden.splice(i, fin - i);
+      this.orden.splice(fin2 - (fin - i), 0, ...grupo);
+    }
+  }
+
+  eliminarSeccion(i: number): void {
+    const fin = this.finGrupo(i);
+    const hijos = fin - i - 1;
+    if (hijos > 0 && !confirm('Esta sección tiene ' + hijos + ' subsección(es). ¿Eliminarlas también?')) return;
+    for (const q of this.orden.splice(i, fin - i)) {
+      if (q.propia) delete this.propias[q.id];
+      else this.eliminadas.push(q);
+    }
+  }
+
+  restaurarSeccion(id: string): void {
+    const k = this.eliminadas.findIndex((e) => e.id === id);
+    if (k < 0) return;
+    const [item] = this.eliminadas.splice(k, 1);
+    // vuelve a su lugar: justo después de la sección que la precedía en la plantilla
+    const original = this.def.secciones.map((x) => x.id);
+    const mia = original.indexOf(id);
+    let previa = -1;
+    let mejor = -1;
+    this.orden.forEach((o, p) => {
+      const idx = original.indexOf(o.id);
+      if (idx >= 0 && idx < mia && idx > mejor) { mejor = idx; previa = p; }
+    });
+    let pos = 0;
+    if (previa >= 0) {
+      pos = previa + 1;
+      if (this.orden[previa].nivel >= item.nivel) {
+        while (pos < this.orden.length && this.orden[pos].nivel > item.nivel) pos++;
+      }
+    }
+    this.orden.splice(pos, 0, item);
+  }
+
+  agregarSeccion(): void {
+    const id = 'X' + ++this.contPropias;
+    this.propias[id] = { titulo: 'NUEVA SECCIÓN', texto: '' };
+    this.orden.push({ id, nivel: 1, propia: true });
+  }
+
+  // ------------------------------------------------------------ diseños de mezcla
+
+  private disenoVacio(): Diseno {
+    return { fc: '', tmn: '3/4”', bolsas: '', c: '1.00', af: '', ag: '', agua: '', vc: '1.0', vaf: '', vag: '', vagua: '' };
+  }
+
+  get fcs(): string[] {
+    return this.datos.modelo === 'mezcla' ? this.disenos.map((d) => d.fc.trim()).filter((x) => x) : [];
+  }
+
+  agregarDiseno(): void {
+    this.disenos.push(this.disenoVacio());
+  }
+
+  quitarDiseno(i: number): void {
+    if (this.disenos.length > 1) this.disenos.splice(i, 1);
+    this.sincronizar();
   }
 
   // ------------------------------------------------------------ cálculos
@@ -319,6 +430,21 @@ export class InformeForm {
     }
   }
 
+  onCertificado(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    this.error.set('');
+    for (const file of files) {
+      if (this.valida(file)) this.certificado.push({ file, url: URL.createObjectURL(file) });
+    }
+  }
+
+  quitarCertificado(i: number): void {
+    URL.revokeObjectURL(this.certificado[i].url);
+    this.certificado.splice(i, 1);
+  }
+
   quitarPanel(i: number): void {
     URL.revokeObjectURL(this.panel[i].url);
     this.panel.splice(i, 1);
@@ -336,8 +462,14 @@ export class InformeForm {
     const f: string[] = [];
     if (!this.datos.titulo.trim()) f.push('Título del informe');
     if (!this.datos.obra.trim()) f.push('Obra');
-    if (this.tipoSel === 'Otro' && !this.tipoOtro.trim()) f.push('Especificar qué tipo de proyecto es');
-    if (!this.datos.nombreProyecto.trim()) f.push('Nombre del proyecto');
+    if (this.esClasico) {
+      if (this.tipoSel === 'Otro' && !this.tipoOtro.trim()) f.push('Especificar qué tipo de proyecto es');
+      if (!this.datos.nombreProyecto.trim()) f.push('Nombre del proyecto');
+    }
+    if (this.datos.modelo === 'mezcla') {
+      if (!this.datos.cantera.trim()) f.push('Nombre de la cantera');
+      if (this.fcs.length === 0) f.push('Al menos un diseño con su f’c');
+    }
     return f;
   }
 
@@ -351,6 +483,27 @@ export class InformeForm {
     const texto = new URLSearchParams();
     Object.entries(this.datos).forEach(([k, v]) => texto.append(k, v ?? ''));
     texto.append('formato', formato);
+    texto.append('fechaConDia', this.fechaConDia ? 'si' : 'no');
+
+    // secciones: orden elegido, eliminadas (no aparecen) y secciones propias
+    texto.append('orden', this.orden.map((o) => o.id + ':' + o.nivel).join(','));
+    this.orden.filter((o) => o.propia).forEach((o) => {
+      texto.append('cus.' + o.id + '.t', this.propias[o.id].titulo);
+      texto.append('cus.' + o.id + '.txt', this.propias[o.id].texto);
+    });
+
+    // diseños de mezcla: uno por cada f'c
+    if (this.datos.modelo === 'mezcla') {
+      texto.append('nDis', String(this.disenos.length));
+      const nombres: Record<string, string> = { fc: 'Fc', tmn: 'Tmn', bolsas: 'Bolsas', c: 'C', af: 'Af', ag: 'Ag', agua: 'Agua',
+        vc: 'Vc', vaf: 'Vaf', vag: 'Vag', vagua: 'Vagua' };
+      this.disenos.forEach((d, i) => {
+        Object.entries(nombres).forEach(([k, n]) => texto.append('dis' + i + n, (d as unknown as Record<string, string>)[k] ?? ''));
+      });
+      const fcs = this.fcs;
+      texto.append('fcLista', unir(fcs.map((fc) => 'f’c = ' + fc + ' kg/cm²')));
+      texto.append('fcsTexto', unir(fcs));
+    }
     this.panel.forEach((p, i) => texto.append('panelDesc' + i, p.descripcion));
 
     const fd = new FormData();
@@ -362,6 +515,7 @@ export class InformeForm {
     });
     this.anexo.forEach((a) => fd.append('anexo', a.file, a.file.name));
     this.panel.forEach((p) => fd.append('panel', p.file, p.file.name));
+    this.certificado.forEach((c) => fd.append('certificado', c.file, c.file.name));
 
     this.error.set('');
     this.mensaje.set('');
@@ -369,7 +523,7 @@ export class InformeForm {
 
     this.http.post(API, fd, { responseType: 'blob' }).subscribe({
       next: (blob) => {
-        this.descargar(blob, `Informe_${this.datos.nombreProyecto || 'afirmado'}.${formato}`);
+        this.descargar(blob, `Informe_${(this.esClasico ? this.datos.nombreProyecto : this.datos.cantera || this.datos.obra.slice(0, 30)) || this.datos.modelo}.${formato}`);
         this.mensaje.set('Informe generado. Revisa tu carpeta de descargas.');
         this.cargando.set(false);
       },
